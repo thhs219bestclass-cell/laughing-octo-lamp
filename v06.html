@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SubGuard v05 隱形訂閱制抓漏管家（帳單解析＋即時匯率雲端版）</title>
+  <title>SubGuard v06 隱形訂閱制抓漏管家（支出預測圖表＋自訂規則雲端版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -66,9 +67,9 @@
         </div>
         <div class="flex items-center gap-2">
           <h1 class="text-2xl font-bold tracking-tight text-white">SubGuard 訂閱抓漏管家</h1>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v05</span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v06</span>
         </div>
-        <p class="text-sm text-zinc-400 mt-1.5">帳單智能解析 · 即時匯率 · Supabase 雲端同步</p>
+        <p class="text-sm text-zinc-400 mt-1.5">支出趨勢預測 · 自訂規則解析 · Supabase 雲端同步</p>
       </div>
 
       <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-950 border border-zinc-800 mb-5 text-xs font-medium">
@@ -117,7 +118,7 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-white tracking-tight">SubGuard</span>
-              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">v05</span>
+              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">v06</span>
               <span id="realtime-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 即時同步
@@ -195,16 +196,21 @@
         <div class="rounded-2xl bg-gradient-to-br from-emerald-950/50 to-zinc-900 border border-emerald-500/30 p-5 flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-emerald-300">抓漏潛在可省金額（閒置＋模擬退訂）</span>
-            <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="savings-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              清醒新手
             </span>
           </div>
-          <div class="mt-3">
+          <div class="mt-2.5">
             <div class="flex items-baseline gap-1.5">
               <span id="kpi-savings" class="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight">可省 NT$ 0</span>
               <span class="text-xs text-emerald-500/80">/ 年</span>
             </div>
-            <p id="kpi-unused-note" class="text-xs text-emerald-200/70 mt-1.5">偵測到 0 項閒置或擬退訂項目</p>
+            <div class="flex items-center justify-between mt-1.5 gap-2">
+              <p id="kpi-unused-note" class="text-xs text-emerald-200/70">偵測到 0 項閒置或擬退訂項目</p>
+              <button id="commit-cancel-btn" class="hidden text-[11px] px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 transition shrink-0">
+                結算移除已退訂
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -240,6 +246,7 @@
 
         <!-- Right 1/3 Sidebar -->
         <div class="space-y-5">
+          <!-- Urgent Alert -->
           <div class="rounded-2xl bg-rose-950/30 border border-rose-500/40 p-4 relative overflow-hidden">
             <div class="flex items-start gap-3">
               <div class="p-2 rounded-xl bg-rose-500/20 text-rose-400 shrink-0 mt-0.5">
@@ -257,6 +264,20 @@
             </div>
           </div>
 
+          <!-- 12-Month Cumulative Forecast Chart -->
+          <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">未來 12 個月累積支出預測</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">維持現狀 vs. 執行抓漏退訂對比</p>
+              </div>
+            </div>
+            <div class="h-44 w-full">
+              <canvas id="forecast-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Billing Calendar Heatmap -->
           <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5">
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -285,6 +306,7 @@
             </div>
           </div>
 
+          <!-- Category Breakdown -->
           <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5">
             <h3 class="text-sm font-semibold text-white mb-3">分類月均支出佔比</h3>
             <div id="category-bars" class="space-y-3"></div>
@@ -383,29 +405,53 @@
     </div>
   </div>
 
-  <!-- ==================== 4. SMART STATEMENT PARSER MODAL (帳單文字抓漏) ==================== -->
+  <!-- ==================== 4. SMART STATEMENT PARSER + CUSTOM RULES MODAL ==================== -->
   <div id="parser-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
         <div>
           <h3 class="text-base font-bold text-white">信用卡帳單 / 消費簡訊「智能抓漏解析器」</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">貼上網銀帳單明細或刷卡通知文字，自動辨識潛在訂閱制扣款</p>
+          <p class="text-xs text-zinc-400 mt-0.5">支援內建串流/AI 規則與自訂關鍵字辨識</p>
         </div>
         <button id="close-parser-modal" class="text-zinc-500 hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="space-y-3 overflow-y-auto pr-1">
-        <div class="flex items-center justify-between">
-          <label class="text-xs text-zinc-400">貼上帳單文字：</label>
-          <button type="button" id="fill-sample-statement" class="text-xs text-amber-400 hover:text-amber-300 underline">填入測試帳單明細範例</button>
+      <div class="space-y-4 overflow-y-auto pr-1">
+        <!-- Custom Keyword Rule Adder -->
+        <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-300">自訂抓漏關鍵字規則（例如：World Gym、中華電信）：</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="custom-rule-keyword" type="text" placeholder="帳單關鍵字（如：WORLD GYM）" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <input id="custom-rule-name" type="text" placeholder="顯示名稱（如：健身房月費）" class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <select id="custom-rule-cat" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
+              <option value="其他服務">其他服務</option>
+              <option value="影音娛樂">影音娛樂</option>
+              <option value="生產力工具">生產力工具</option>
+              <option value="雲端空間">雲端空間</option>
+            </select>
+            <button type="button" id="add-custom-rule-btn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-400 text-xs font-medium shrink-0">
+              + 新增規則
+            </button>
+          </div>
+          <div id="custom-rules-list" class="flex flex-wrap gap-1.5 pt-1"></div>
         </div>
-        <textarea id="statement-input" rows="4" placeholder="例如：&#10;12/05 APPLE.COM/BILL NT$ 90&#10;12/12 NETFLIX.COM NT$ 390&#10;12/18 OPENAI *CHATGPT SUBSCR USD 20.00" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 font-mono"></textarea>
 
-        <button type="button" id="run-parser-btn" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
-          開始掃描辨識訂閱項目
-        </button>
+        <!-- Statement Paste Box -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs text-zinc-400">貼上帳單文字：</label>
+            <button type="button" id="fill-sample-statement" class="text-xs text-amber-400 hover:text-amber-300 underline">填入測試帳單明細範例</button>
+          </div>
+          <textarea id="statement-input" rows="4" placeholder="例如：&#10;12/05 APPLE.COM/BILL NT$ 90&#10;12/12 NETFLIX.COM NT$ 390&#10;12/18 OPENAI *CHATGPT SUBSCR USD 20.00" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 font-mono"></textarea>
+
+          <button type="button" id="run-parser-btn" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
+            開始掃描辨識訂閱項目
+          </button>
+        </div>
 
         <!-- Parsed Results -->
         <div id="parsed-results-box" class="hidden space-y-2 pt-2 border-t border-zinc-800">
@@ -413,7 +459,7 @@
             <span class="text-emerald-400 font-semibold" id="parsed-count-label">偵測到 0 筆疑似訂閱扣款：</span>
             <span class="text-zinc-500">勾選要匯入雲端的項目</span>
           </div>
-          <div id="parsed-items-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          <div id="parsed-items-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
         </div>
       </div>
 
@@ -424,7 +470,7 @@
     </div>
   </div>
 
-  <!-- ==================== SUPABASE + LIVE FX + PARSER + PWA LOGIC ==================== -->
+  <!-- ==================== SUPABASE + CHART.JS + LIVE FX + PARSER + PWA LOGIC ==================== -->
   <script>
     // 1. Dynamic Single-File PWA Manifest Injection
     (function registerInlinePWA() {
@@ -451,7 +497,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_UXxQtFRy-Gf4mixGlN-MCQ_RzO9IW5r';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // 3. Live FX Rates (with fallback)
+    // 3. Live FX Rates
     let FX_RATES = { TWD: 1, USD: 32.5, JPY: 0.22 };
 
     async function fetchLiveExchangeRates() {
@@ -499,7 +545,11 @@
     let authMode = 'login';
     let realtimeChannel = null;
     let parsedCandidates = [];
+    let forecastChartInstance = null;
     let monthlyBudget = Number(localStorage.getItem('subguard_budget')) || 2000;
+    let customParserRules = JSON.parse(localStorage.getItem('subguard_custom_rules')) || [
+      { keyword: 'WORLD GYM', name: 'World Gym 健身月費', category: '其他服務' }
+    ];
 
     const NOW = new Date();
     const CURRENT_YEAR = NOW.getFullYear();
@@ -605,7 +655,7 @@
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
           if (error) throw error;
           if (data.session) {
-            showToast('註冊成功！歡迎使用 SubGuard v05');
+            showToast('註冊成功！歡迎使用 SubGuard v06');
           } else {
             authAlert.classList.remove('hidden');
             authAlertText.textContent = '註冊成功！請確認 Supabase 後台的 Confirm email 已關閉並按下 Save changes。';
@@ -679,9 +729,26 @@
       showToast('已從雲端刪除該訂閱項目', 'warn');
     }
 
-    // ==================== SMART STATEMENT PARSER ====================
+    // Batch delete all simulated-cancelled items
+    document.getElementById('commit-cancel-btn').addEventListener('click', async () => {
+      const toRemove = subscriptions.filter(s => s.sim_cancel);
+      if (toRemove.length === 0) return;
+      if (!confirm(`確定要正式從雲端清單移除這 ${toRemove.length} 項已標記「模擬退訂」的服務嗎？`)) return;
+
+      const ids = toRemove.map(s => s.id);
+      const { error } = await supabaseClient.from('subscriptions').delete().in('id', ids);
+      if (error) {
+        showToast(`批次移除失敗：${error.message}`, 'error');
+        return;
+      }
+      subscriptions = subscriptions.filter(s => !s.sim_cancel);
+      renderAll();
+      showToast(`已正式移除 ${ids.length} 項退訂服務，荷包成功止血！`);
+    });
+
+    // ==================== CUSTOM RULES + SMART STATEMENT PARSER ====================
     const parserModal = document.getElementById('parser-modal');
-    const KEYWORD_RULES = [
+    const BUILTIN_KEYWORD_RULES = [
       { pattern: /netflix/i, name: 'Netflix 訂閱', category: '影音娛樂', color: 'bg-rose-600' },
       { pattern: /youtube|google\s*\*youtube/i, name: 'YouTube Premium', category: '影音娛樂', color: 'bg-red-600' },
       { pattern: /spotify/i, name: 'Spotify Premium', category: '影音娛樂', color: 'bg-green-600' },
@@ -694,7 +761,46 @@
       { pattern: /google\s*\*one|google\s*storage/i, name: 'Google One 雲端空間', category: '雲端空間', color: 'bg-sky-600' }
     ];
 
+    function renderCustomRules() {
+      const container = document.getElementById('custom-rules-list');
+      if (customParserRules.length === 0) {
+        container.innerHTML = `<span class="text-[11px] text-zinc-600">尚未新增自訂關鍵字</span>`;
+        return;
+      }
+      container.innerHTML = customParserRules.map((r, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 text-[11px] text-zinc-300">
+          <span>${r.keyword} → ${r.name}</span>
+          <button type="button" data-idx="${idx}" class="remove-rule-btn text-zinc-500 hover:text-rose-400">×</button>
+        </span>
+      `).join('');
+
+      document.querySelectorAll('.remove-rule-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          customParserRules.splice(Number(e.target.dataset.idx), 1);
+          localStorage.setItem('subguard_custom_rules', JSON.stringify(customParserRules));
+          renderCustomRules();
+        });
+      });
+    }
+
+    document.getElementById('add-custom-rule-btn').addEventListener('click', () => {
+      const kw = document.getElementById('custom-rule-keyword').value.trim();
+      const name = document.getElementById('custom-rule-name').value.trim() || kw;
+      const cat = document.getElementById('custom-rule-cat').value;
+      if (!kw) {
+        showToast('請輸入帳單關鍵字', 'warn');
+        return;
+      }
+      customParserRules.push({ keyword: kw, name, category: cat });
+      localStorage.setItem('subguard_custom_rules', JSON.stringify(customParserRules));
+      document.getElementById('custom-rule-keyword').value = '';
+      document.getElementById('custom-rule-name').value = '';
+      renderCustomRules();
+      showToast(`已新增自訂抓漏規則「${kw}」`);
+    });
+
     document.getElementById('open-parser-modal').addEventListener('click', () => {
+      renderCustomRules();
       parserModal.classList.remove('hidden');
       parserModal.classList.add('flex');
     });
@@ -713,7 +819,7 @@
         `12/12 NETFLIX.COM NT$ 390\n` +
         `12/15 SPOTIFY P284910 NT$ 149\n` +
         `12/18 OPENAI *CHATGPT SUBSCR USD 20.00\n` +
-        `12/20 UBER EATS 美食外送 NT$ 245`;
+        `12/20 WORLD GYM 健身俱樂部 NT$ 1,088`;
     });
 
     document.getElementById('run-parser-btn').addEventListener('click', () => {
@@ -723,21 +829,30 @@
         return;
       }
 
+      const dynamicRules = [
+        ...customParserRules.map(r => ({
+          pattern: new RegExp(r.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+          name: r.name,
+          category: r.category,
+          color: 'bg-amber-600'
+        })),
+        ...BUILTIN_KEYWORD_RULES
+      ];
+
       const lines = text.split(/\r?\n/);
       parsedCandidates = [];
 
       lines.forEach((line, idx) => {
-        const matchedRule = KEYWORD_RULES.find(r => r.pattern.test(line));
+        const matchedRule = dynamicRules.find(r => r.pattern.test(line));
         if (!matchedRule) return;
 
-        // Extract date (MM/DD)
         const dateMatch = line.match(/\b(\d{1,2})\/(\d{1,2})\b/);
         const billingDay = dateMatch ? Math.min(Math.max(Number(dateMatch[2]), 1), 31) : TODAY_DATE;
 
-        // Extract currency & amount
-        const usdMatch = line.match(/(?:USD|\$)\s*(\d+(?:\.\d+)?)/i);
-        const jpyMatch = line.match(/(?:JPY|¥)\s*(\d+(?:\.\d+)?)/i);
-        const twdMatch = line.match(/(?:NT\$|TWD|台幣)?\s*(\d{2,6}(?:\.\d+)?)/i);
+        const cleanLine = line.replace(/,/g, '');
+        const usdMatch = cleanLine.match(/(?:USD|\$)\s*(\d+(?:\.\d+)?)/i);
+        const jpyMatch = cleanLine.match(/(?:JPY|¥)\s*(\d+(?:\.\d+)?)/i);
+        const twdMatch = cleanLine.match(/(?:NT\$|TWD|台幣)?\s*(\d{2,6}(?:\.\d+)?)/i);
 
         let twdAmount = 0;
         let displayName = matchedRule.name;
@@ -778,7 +893,7 @@
       document.getElementById('parsed-count-label').textContent = `偵測到 ${parsedCandidates.length} 筆疑似訂閱制扣款：`;
 
       if (parsedCandidates.length === 0) {
-        itemsList.innerHTML = `<p class="text-xs text-zinc-500 py-3">未偵測到已知訂閱關鍵字（如 Netflix、Spotify、Apple、ChatGPT 等），請確認貼上內容包含服務名稱與金額。</p>`;
+        itemsList.innerHTML = `<p class="text-xs text-zinc-500 py-3">未偵測到已知訂閱關鍵字，可先在上方新增「自訂抓漏關鍵字規則」後再掃描。</p>`;
         importBtn.disabled = true;
         return;
       }
@@ -868,13 +983,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `SubGuard_v05_訂閱清單_${NOW.toISOString().slice(0, 10)}.csv`;
+      a.download = `SubGuard_v06_訂閱清單_${NOW.toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('已成功匯出 CSV 帳務報表！');
     });
 
-    // ==================== CALCULATION & RENDERING ====================
+    // ==================== CALCULATION, CHART & RENDERING ====================
     function getMonthlyCost(sub) {
       return sub.cycle === 'yearly' ? Math.round(sub.amount / 12) : sub.amount;
     }
@@ -891,16 +1006,20 @@
     function updateKPIs() {
       let activeMonthly = 0;
       let activeYearly = 0;
+      let totalAllMonthly = 0;
       let savingsYearly = 0;
       let leakCount = 0;
+      let simCancelCount = 0;
 
       subscriptions.forEach(sub => {
         const mCost = getMonthlyCost(sub);
         const yCost = getYearlyCost(sub);
+        totalAllMonthly += mCost;
 
         if (sub.sim_cancel) {
           savingsYearly += yCost;
           leakCount++;
+          simCancelCount++;
         } else {
           activeMonthly += mCost;
           activeYearly += yCost;
@@ -930,6 +1049,105 @@
       document.getElementById('kpi-analogy').textContent = `相當於 ${(activeYearly / 14500).toFixed(1)} 趟日本來回機票`;
       document.getElementById('kpi-savings').textContent = `可省 NT$ ${savingsYearly.toLocaleString()}`;
       document.getElementById('kpi-unused-note').textContent = `偵測到 ${leakCount} 項閒置或擬退訂項目`;
+
+      // Savings Achievement Badge
+      const badge = document.getElementById('savings-badge');
+      if (savingsYearly >= 6000) {
+        badge.textContent = '👑 財務守門員';
+      } else if (savingsYearly >= 2000) {
+        badge.textContent = '🛡️ 抓漏達人';
+      } else {
+        badge.textContent = '🌱 清醒新手';
+      }
+
+      // Show/Hide batch commit cancel button
+      const commitBtn = document.getElementById('commit-cancel-btn');
+      if (simCancelCount > 0) {
+        commitBtn.classList.remove('hidden');
+        commitBtn.textContent = `移除已退訂 (${simCancelCount})`;
+      } else {
+        commitBtn.classList.add('hidden');
+      }
+
+      renderForecastChart(totalAllMonthly, activeMonthly);
+    }
+
+    function renderForecastChart(baselineMonthly, optimizedMonthly) {
+      const ctx = document.getElementById('forecast-chart');
+      if (!ctx) return;
+
+      const labels = Array.from({ length: 12 }, (_, i) => {
+        const m = ((CURRENT_MONTH + i) % 12) + 1;
+        return `${m}月`;
+      });
+      const baselineSeries = labels.map((_, i) => baselineMonthly * (i + 1));
+      const optimizedSeries = labels.map((_, i) => optimizedMonthly * (i + 1));
+
+      if (forecastChartInstance) {
+        forecastChartInstance.data.labels = labels;
+        forecastChartInstance.data.datasets[0].data = baselineSeries;
+        forecastChartInstance.data.datasets[1].data = optimizedSeries;
+        forecastChartInstance.update();
+        return;
+      }
+
+      forecastChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '未退訂前累積',
+              data: baselineSeries,
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244, 63, 94, 0.1)',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              tension: 0.3,
+              pointRadius: 0
+            },
+            {
+              label: '抓漏優化後累積',
+              data: optimizedSeries,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              fill: true,
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#a1a1aa', font: { size: 11 }, boxWidth: 10 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (context) => `${context.dataset.label}: NT$ ${context.parsed.y.toLocaleString()}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(63, 63, 70, 0.25)' },
+              ticks: { color: '#71717a', font: { size: 10 } }
+            },
+            y: {
+              grid: { color: 'rgba(63, 63, 70, 0.25)' },
+              ticks: {
+                color: '#71717a',
+                font: { size: 10 },
+                callback: (val) => val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val
+              }
+            }
+          }
+        }
+      });
     }
 
     function renderSubscriptions() {
