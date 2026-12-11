@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SubGuard v08 隱形訂閱制抓漏管家（日曆提醒＋隱私遮罩雲端版）</title>
+  <title>SubGuard v09 隱形訂閱制抓漏管家（重複體檢＋卡片分帳雲端版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -54,6 +54,9 @@
     </div>
   </div>
 
+  <!-- Hidden File Input for JSON Restore -->
+  <input type="file" id="json-restore-input" accept=".json" class="hidden" />
+
   <!-- ==================== 1. AUTH VIEW (首次登入 / 註冊) ==================== -->
   <section id="login-view" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
     <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] bg-emerald-500/10 blur-[120px] rounded-full pointer-events-none"></div>
@@ -67,9 +70,9 @@
         </div>
         <div class="flex items-center gap-2">
           <h1 class="text-2xl font-bold tracking-tight text-white">SubGuard 訂閱抓漏管家</h1>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v08</span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v09</span>
         </div>
-        <p class="text-sm text-zinc-400 mt-1.5">常駐雲端版 · 登入後自動保持連線</p>
+        <p class="text-sm text-zinc-400 mt-1.5">重複體檢 · 卡片對帳 · 常駐雲端同步</p>
       </div>
 
       <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-950 border border-zinc-800 mb-5 text-xs font-medium">
@@ -118,7 +121,7 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-white tracking-tight">SubGuard</span>
-              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">v08</span>
+              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">v09</span>
               <span id="realtime-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 常駐同步
@@ -128,7 +131,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
           <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="user-display">載入中...</span>
@@ -138,14 +141,24 @@
             <svg id="privacy-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
             <svg id="privacy-eye-closed" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
           </button>
+          <!-- Statement Parser -->
           <button id="open-parser-modal" title="貼上信用卡帳單或簡訊自動抓出訂閱" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>帳單抓漏</span>
           </button>
-          <button id="export-csv-btn" title="匯出 CSV 帳務報表" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs sm:text-sm transition flex items-center gap-1.5">
+          <!-- Export CSV -->
+          <button id="export-csv-btn" title="匯出 CSV 帳務報表" class="px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs sm:text-sm transition flex items-center gap-1.5">
             <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span class="hidden md:inline">匯出 CSV</span>
+            <span class="hidden lg:inline">CSV</span>
           </button>
+          <!-- JSON Backup / Restore -->
+          <button id="export-json-btn" title="下載 JSON 完整備份" class="hidden sm:flex px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white text-xs transition items-center gap-1">
+            <span>備份</span>
+          </button>
+          <button id="trigger-restore-btn" title="從 JSON 備份還原至雲端" class="hidden sm:flex px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white text-xs transition items-center gap-1">
+            <span>還原</span>
+          </button>
+          <!-- Add Subscription -->
           <button id="open-add-modal" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/15">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
             <span>新增訂閱</span>
@@ -217,6 +230,22 @@
         </div>
       </div>
 
+      <!-- Smart Overlap & Health Audit Banner (v09) -->
+      <div id="health-audit-banner" class="hidden rounded-2xl bg-amber-950/25 border border-amber-500/35 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <span class="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          </span>
+          <div>
+            <span class="text-xs font-semibold text-amber-300">智能重複訂閱與支出體檢建議：</span>
+            <span id="health-audit-text" class="text-xs text-zinc-300 ml-1">正在分析訂閱組合...</span>
+          </div>
+        </div>
+        <button id="filter-audit-btn" class="text-xs px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-medium shrink-0 transition">
+          查看建議退訂
+        </button>
+      </div>
+
       <!-- Main Two-Column Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-4">
@@ -229,7 +258,7 @@
             </div>
             <div class="flex items-center gap-2">
               <div class="relative flex-1 sm:w-48">
-                <input id="search-input" type="text" placeholder="搜尋訂閱服務..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500" />
+                <input id="search-input" type="text" placeholder="搜尋服務或信用卡..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500" />
                 <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
               </div>
               <select id="sort-select" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 focus:outline-none focus:border-emerald-500">
@@ -260,11 +289,9 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               </div>
               <div class="flex-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-semibold text-rose-200">試用期與續訂倒數預警</h3>
-                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">緊急</span>
-                  </div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold text-rose-200">試用期與續訂倒數預警</h3>
+                  <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">緊急</span>
                 </div>
                 <p id="urgent-alert-text" class="text-xs text-rose-200/80 mt-1 leading-relaxed">
                   正在掃描近期自動扣款項目...
@@ -288,6 +315,17 @@
             <div class="h-44 w-full">
               <canvas id="forecast-chart"></canvas>
             </div>
+          </div>
+
+          <!-- Payment Card Breakdown (v09) -->
+          <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">各信用卡 / 支付方式月均扣款</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">核對每月信用卡帳單專用</p>
+              </div>
+            </div>
+            <div id="card-breakdown-list" class="space-y-2.5"></div>
           </div>
 
           <!-- Billing Calendar Heatmap -->
@@ -388,7 +426,7 @@
           折合台幣約：NT$ 0 / 次
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">每月扣款日 (1-31)</label>
             <input id="sub-day" type="number" min="1" max="31" required value="15" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
@@ -400,6 +438,17 @@
               <option value="low">少用（考慮降級）</option>
               <option value="unused">閒置（建議退訂）</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">扣款卡片 / 支付</label>
+            <input id="sub-card" type="text" list="card-suggestions" placeholder="如：國泰 CUBE" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <datalist id="card-suggestions">
+              <option value="國泰 CUBE 卡">
+              <option value="中信 LINE Pay 卡">
+              <option value="玉山 U Bear 卡">
+              <option value="台新 @GoGo 卡">
+              <option value="Apple Pay / 電信帳單">
+            </datalist>
           </div>
         </div>
 
@@ -480,7 +529,7 @@
     </div>
   </div>
 
-  <!-- ==================== SUPABASE + ICS + PRIVACY + CHART + PARSER + PWA LOGIC ==================== -->
+  <!-- ==================== SUPABASE + AUDIT + CARD TAGS + BACKUP LOGIC ==================== -->
   <script>
     // 1. Dynamic Single-File PWA Manifest Injection
     (function registerInlinePWA() {
@@ -529,22 +578,22 @@
     }
 
     const SAMPLE_SUBSCRIPTIONS = [
-      { name: 'Netflix 高級方案', category: '影音娛樂', amount: 390, cycle: 'monthly', billing_day: 12, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-rose-600' },
-      { name: 'YouTube Premium 個人', category: '影音娛樂', amount: 199, cycle: 'monthly', billing_day: 18, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-red-600' },
-      { name: 'ChatGPT Plus ($20 USD)', category: '生產力工具', amount: 650, cycle: 'monthly', billing_day: 22, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-emerald-600' },
-      { name: 'iCloud+ 200GB 空間', category: '雲端空間', amount: 90, cycle: 'monthly', billing_day: 5, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-sky-600' },
-      { name: 'Adobe Creative Cloud 攝影', category: '生產力工具', amount: 3840, cycle: 'yearly', billing_day: 13, usage: 'unused', is_trial: true, sim_cancel: false, color: 'bg-indigo-600' },
-      { name: 'Disney+ 標準方案', category: '影音娛樂', amount: 270, cycle: 'monthly', billing_day: 25, usage: 'unused', is_trial: false, sim_cancel: false, color: 'bg-blue-600' },
-      { name: 'Spotify Premium', category: '影音娛樂', amount: 149, cycle: 'monthly', billing_day: 15, usage: 'low', is_trial: false, sim_cancel: false, color: 'bg-green-600' }
+      { name: 'Netflix 高級方案', category: '影音娛樂', amount: 390, cycle: 'monthly', billing_day: 12, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-rose-600', defaultCard: '玉山 U Bear 卡' },
+      { name: 'YouTube Premium 個人', category: '影音娛樂', amount: 199, cycle: 'monthly', billing_day: 18, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-red-600', defaultCard: '國泰 CUBE 卡' },
+      { name: 'ChatGPT Plus ($20 USD)', category: '生產力工具', amount: 650, cycle: 'monthly', billing_day: 22, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-emerald-600', defaultCard: '中信 LINE Pay 卡' },
+      { name: 'iCloud+ 200GB 空間', category: '雲端空間', amount: 90, cycle: 'monthly', billing_day: 5, usage: 'high', is_trial: false, sim_cancel: false, color: 'bg-sky-600', defaultCard: 'Apple Pay / 電信帳單' },
+      { name: 'Adobe Creative Cloud 攝影', category: '生產力工具', amount: 3840, cycle: 'yearly', billing_day: 13, usage: 'unused', is_trial: true, sim_cancel: false, color: 'bg-indigo-600', defaultCard: '國泰 CUBE 卡' },
+      { name: 'Disney+ 標準方案', category: '影音娛樂', amount: 270, cycle: 'monthly', billing_day: 25, usage: 'unused', is_trial: false, sim_cancel: false, color: 'bg-blue-600', defaultCard: '玉山 U Bear 卡' },
+      { name: 'Spotify Premium', category: '影音娛樂', amount: 149, cycle: 'monthly', billing_day: 15, usage: 'low', is_trial: false, sim_cancel: false, color: 'bg-green-600', defaultCard: '中信 LINE Pay 卡' }
     ];
 
     const SERVICE_PRESETS = [
-      { name: 'Netflix 標準版', category: '影音娛樂', currency: 'TWD', rawAmount: 330, cycle: 'monthly', day: 15 },
-      { name: 'YouTube Premium', category: '影音娛樂', currency: 'TWD', rawAmount: 199, cycle: 'monthly', day: 10 },
-      { name: 'ChatGPT Plus ($20)', category: '生產力工具', currency: 'USD', rawAmount: 20, cycle: 'monthly', day: 22 },
-      { name: 'Claude Pro ($20)', category: '生產力工具', currency: 'USD', rawAmount: 20, cycle: 'monthly', day: 18 },
-      { name: 'iCloud+ 200GB', category: '雲端空間', currency: 'TWD', rawAmount: 90, cycle: 'monthly', day: 5 },
-      { name: 'Pixiv Fanbox (¥500)', category: '影音娛樂', currency: 'JPY', rawAmount: 500, cycle: 'monthly', day: 1 }
+      { name: 'Netflix 標準版', category: '影音娛樂', currency: 'TWD', rawAmount: 330, cycle: 'monthly', day: 15, card: '玉山 U Bear 卡' },
+      { name: 'YouTube Premium', category: '影音娛樂', currency: 'TWD', rawAmount: 199, cycle: 'monthly', day: 10, card: '國泰 CUBE 卡' },
+      { name: 'ChatGPT Plus ($20)', category: '生產力工具', currency: 'USD', rawAmount: 20, cycle: 'monthly', day: 22, card: '中信 LINE Pay 卡' },
+      { name: 'Claude Pro ($20)', category: '生產力工具', currency: 'USD', rawAmount: 20, cycle: 'monthly', day: 18, card: '國泰 CUBE 卡' },
+      { name: 'iCloud+ 200GB', category: '雲端空間', currency: 'TWD', rawAmount: 90, cycle: 'monthly', day: 5, card: 'Apple Pay / 電信帳單' },
+      { name: 'Pixiv Fanbox (¥500)', category: '影音娛樂', currency: 'JPY', rawAmount: 500, cycle: 'monthly', day: 1, card: '中信 LINE Pay 卡' }
     ];
 
     let currentUser = null;
@@ -559,6 +608,7 @@
     let privacyMode = false;
     let urgentTopSub = null;
     let monthlyBudget = Number(localStorage.getItem('subguard_budget')) || 2000;
+    let cardTagsMap = JSON.parse(localStorage.getItem('subguard_card_tags')) || {};
     let customParserRules = JSON.parse(localStorage.getItem('subguard_custom_rules')) || [
       { keyword: 'WORLD GYM', name: 'World Gym 健身月費', category: '其他服務' }
     ];
@@ -569,6 +619,22 @@
     const TODAY_DATE = NOW.getDate();
     const DAYS_IN_MONTH = new Date(CURRENT_YEAR, CURRENT_MONTH + 1, 0).getDate();
     const FIRST_DAY_WEEKDAY = new Date(CURRENT_YEAR, CURRENT_MONTH, 1).getDay();
+
+    function getCardTag(sub) {
+      return cardTagsMap[sub.id] || cardTagsMap[`name:${sub.name}`] || '未指定卡片';
+    }
+
+    function setCardTag(subId, subName, cardName) {
+      const clean = (cardName || '').trim();
+      if (clean) {
+        cardTagsMap[subId] = clean;
+        cardTagsMap[`name:${subName}`] = clean;
+      } else {
+        delete cardTagsMap[subId];
+        delete cardTagsMap[`name:${subName}`];
+      }
+      localStorage.setItem('subguard_card_tags', JSON.stringify(cardTagsMap));
+    }
 
     function formatMoney(num) {
       if (privacyMode) return '••••';
@@ -607,7 +673,7 @@
         `DTSTAMP:${CURRENT_YEAR}${pad(CURRENT_MONTH + 1)}${pad(TODAY_DATE)}T090000Z`,
         `DTSTART;VALUE=DATE:${dateStr}`,
         `SUMMARY:💳 [SubGuard 扣款提醒] ${sub.name} (NT$ ${sub.amount})`,
-        `DESCRIPTION:分類：${sub.category}\\n方案：${sub.cycle === 'yearly' ? '年繳' : '月繳'} NT$ ${sub.amount}\\n若不再使用請記得提前取消自動續訂！`,
+        `DESCRIPTION:分類：${sub.category}\\n付款方式：${getCardTag(sub)}\\n方案：${sub.cycle === 'yearly' ? '年繳' : '月繳'} NT$ ${sub.amount}\\n若不再使用請記得提前取消自動續訂！`,
         'BEGIN:VALARM',
         'TRIGGER:-P2D',
         'ACTION:DISPLAY',
@@ -721,7 +787,7 @@
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
           if (error) throw error;
           if (data.session) {
-            showToast('註冊成功！歡迎使用 SubGuard v08');
+            showToast('註冊成功！歡迎使用 SubGuard v09');
           } else {
             authAlert.classList.remove('hidden');
             authAlertText.textContent = '註冊成功！請確認 Supabase 後台的 Confirm email 已關閉並按下 Save changes。';
@@ -761,11 +827,22 @@
 
     async function seedSampleData() {
       if (!currentUser) return;
-      const rows = SAMPLE_SUBSCRIPTIONS.map(item => ({ ...item, user_id: currentUser.id }));
-      const { error } = await supabaseClient.from('subscriptions').insert(rows);
+      const rows = SAMPLE_SUBSCRIPTIONS.map(({ defaultCard, ...item }) => ({
+        ...item,
+        user_id: currentUser.id
+      }));
+      const { data, error } = await supabaseClient.from('subscriptions').insert(rows).select();
       if (error) {
         showToast(`匯入失敗：${error.message}`, 'error');
         return;
+      }
+      if (data) {
+        data.forEach(row => {
+          const matched = SAMPLE_SUBSCRIPTIONS.find(s => s.name === row.name);
+          if (matched && matched.defaultCard) {
+            setCardTag(row.id, row.name, matched.defaultCard);
+          }
+        });
       }
       showToast('已成功匯入 7 筆台灣常見訂閱範例！');
       await fetchSubscriptions();
@@ -806,6 +883,70 @@
       subscriptions = subscriptions.filter(s => !s.sim_cancel);
       renderAll();
       showToast(`已正式移除 ${ids.length} 項退訂服務，荷包成功止血！`);
+    });
+
+    // ==================== JSON BACKUP & RESTORE (v09) ====================
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      if (subscriptions.length === 0) {
+        showToast('目前沒有可備份的資料', 'warn');
+        return;
+      }
+      const backupPayload = {
+        version: 'SubGuard-v09',
+        exportedAt: new Date().toISOString(),
+        monthlyBudget,
+        cardTagsMap,
+        subscriptions: subscriptions.map(({ id, user_id, created_at, ...rest }) => rest)
+      };
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SubGuard_雲端備份_${NOW.toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載完整 JSON 備份檔');
+    });
+
+    const restoreInput = document.getElementById('json-restore-input');
+    document.getElementById('trigger-restore-btn').addEventListener('click', () => restoreInput.click());
+
+    restoreInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentUser) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.subscriptions || !Array.isArray(parsed.subscriptions)) {
+          throw new Error('備份檔格式不正確');
+        }
+        const rows = parsed.subscriptions.map(item => ({
+          name: item.name,
+          category: item.category || '其他服務',
+          amount: Number(item.amount) || 0,
+          cycle: item.cycle || 'monthly',
+          billing_day: Number(item.billing_day) || 15,
+          usage: item.usage || 'high',
+          is_trial: Boolean(item.is_trial),
+          sim_cancel: Boolean(item.sim_cancel),
+          color: item.color || 'bg-emerald-600',
+          user_id: currentUser.id
+        }));
+
+        const { error } = await supabaseClient.from('subscriptions').insert(rows);
+        if (error) throw error;
+
+        if (parsed.cardTagsMap) {
+          cardTagsMap = { ...cardTagsMap, ...parsed.cardTagsMap };
+          localStorage.setItem('subguard_card_tags', JSON.stringify(cardTagsMap));
+        }
+        await fetchSubscriptions();
+        showToast(`已成功從備份還原 ${rows.length} 筆訂閱資料！`);
+      } catch (err) {
+        showToast(`還原失敗：${err.message}`, 'error');
+      } finally {
+        restoreInput.value = '';
+      }
     });
 
     // ==================== CUSTOM RULES + SMART STATEMENT PARSER ====================
@@ -1025,11 +1166,12 @@
         showToast('目前沒有可匯出的訂閱資料', 'warn');
         return;
       }
-      const headers = ['服務名稱', '分類', '計費週期', '單次扣款金額(TWD)', '月均攤提(TWD)', '年度總額(TWD)', '每月扣款日', '使用頻率', '試用期中', '狀態'];
+      const headers = ['服務名稱', '分類', '扣款卡片', '計費週期', '單次扣款金額(TWD)', '月均攤提(TWD)', '年度總額(TWD)', '每月扣款日', '使用頻率', '試用期中', '狀態'];
       const usageLabel = { high: '常用', low: '少用', unused: '閒置' };
       const rows = subscriptions.map(s => [
         `"${s.name.replace(/"/g, '""')}"`,
         s.category,
+        `"${getCardTag(s)}"`,
         s.cycle === 'yearly' ? '年繳' : '月繳',
         s.amount,
         getMonthlyCost(s),
@@ -1045,13 +1187,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `SubGuard_v08_訂閱清單_${NOW.toISOString().slice(0, 10)}.csv`;
+      a.download = `SubGuard_v09_訂閱清單_${NOW.toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('已成功匯出 CSV 帳務報表！');
     });
 
-    // ==================== CALCULATION, CHART & RENDERING ====================
+    // ==================== CALCULATION, HEALTH AUDIT, CHART & RENDERING ====================
     function getMonthlyCost(sub) {
       return sub.cycle === 'yearly' ? Math.round(sub.amount / 12) : sub.amount;
     }
@@ -1064,6 +1206,38 @@
       if (billingDay >= TODAY_DATE) return billingDay - TODAY_DATE;
       return (DAYS_IN_MONTH - TODAY_DATE) + billingDay;
     }
+
+    function runHealthAudit() {
+      const banner = document.getElementById('health-audit-banner');
+      const textEl = document.getElementById('health-audit-text');
+      const activeSubs = subscriptions.filter(s => !s.sim_cancel);
+
+      const entertainmentCount = activeSubs.filter(s => s.category === '影音娛樂').length;
+      const unusedOrLow = activeSubs.filter(s => s.usage === 'unused' || s.usage === 'low');
+
+      if (entertainmentCount >= 3) {
+        banner.classList.remove('hidden');
+        textEl.textContent = `你目前同時持有 ${entertainmentCount} 項「影音娛樂」訂閱，建議採「輪流單月訂閱制」追劇，估計每年可多省下 NT$ 3,000 以上。`;
+      } else if (unusedOrLow.length > 0) {
+        const extraSave = unusedOrLow.reduce((sum, s) => sum + getYearlyCost(s), 0);
+        banner.classList.remove('hidden');
+        textEl.textContent = `偵測到 ${unusedOrLow.length} 項標記為「少用或閒置」的服務，若全數退訂每年可釋放 NT$ ${formatMoney(extraSave)} 現金流。`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('filter-audit-btn').addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition';
+      });
+      const targetTab = document.querySelector('.filter-btn[data-filter="建議退訂"]');
+      if (targetTab) {
+        targetTab.className = 'filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-950 transition';
+      }
+      currentFilter = '建議退訂';
+      renderSubscriptions();
+    });
 
     function updateKPIs() {
       let activeMonthly = 0;
@@ -1129,6 +1303,7 @@
         commitBtn.classList.add('hidden');
       }
 
+      runHealthAudit();
       renderForecastChart(totalAllMonthly, activeMonthly);
     }
 
@@ -1228,11 +1403,15 @@
       }
 
       let filtered = subscriptions.filter(sub => {
+        const cardTag = getCardTag(sub);
         const matchesCat =
           currentFilter === 'all' ? true :
           currentFilter === '建議退訂' ? (sub.usage === 'unused' || sub.sim_cancel) :
           sub.category === currentFilter;
-        const matchesSearch = !searchQuery || sub.name.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesSearch =
+          !searchQuery ||
+          sub.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          cardTag.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesCat && matchesSearch;
       });
 
@@ -1251,6 +1430,7 @@
         const monthlyCost = getMonthlyCost(sub);
         const daysLeft = getDaysUntilBilling(sub.billing_day);
         const isUrgent = daysLeft <= 3 && !sub.sim_cancel;
+        const cardTag = getCardTag(sub);
 
         const usageMap = {
           high: 'bg-zinc-800 text-zinc-300 border-zinc-700',
@@ -1273,6 +1453,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-semibold text-white text-sm ${sub.sim_cancel ? 'line-through text-zinc-500' : ''}">${sub.name}</span>
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400">${sub.category}</span>
+                  ${cardTag !== '未指定卡片' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/25">💳 ${cardTag}</span>` : ''}
                   ${sub.is_trial ? '<span class="text-[11px] px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium">試用期中</span>' : ''}
                   ${isUrgent ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-rose-500 text-white font-semibold">${daysLeft === 0 ? '今日扣款' : daysLeft + ' 天後扣款'}</span>` : `<span class="text-[11px] text-zinc-500">每月 ${sub.billing_day} 日扣款</span>`}
                 </div>
@@ -1364,6 +1545,32 @@
           await deleteSubscription(id);
         });
       });
+    }
+
+    function renderCardBreakdown() {
+      const container = document.getElementById('card-breakdown-list');
+      const totals = {};
+
+      subscriptions.filter(s => !s.sim_cancel).forEach(sub => {
+        const tag = getCardTag(sub);
+        totals[tag] = (totals[tag] || 0) + getMonthlyCost(sub);
+      });
+
+      const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500">尚無有效卡片扣款統計</p>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(([cardName, val]) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-xs">
+          <span class="text-zinc-300 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${cardName === '未指定卡片' ? 'bg-zinc-600' : 'bg-sky-400'}"></span>
+            ${cardName}
+          </span>
+          <span class="font-semibold text-white">NT$ ${formatMoney(val)} <span class="text-[11px] font-normal text-zinc-500">/月</span></span>
+        </div>
+      `).join('');
     }
 
     function renderCalendar() {
@@ -1464,6 +1671,7 @@
     function renderAll() {
       updateKPIs();
       renderSubscriptions();
+      renderCardBreakdown();
       renderCalendar();
       renderCategoryBars();
     }
@@ -1519,6 +1727,7 @@
         document.getElementById('sub-raw-amount').value = p.rawAmount;
         document.getElementById('sub-cycle').value = p.cycle;
         document.getElementById('sub-day').value = p.day;
+        document.getElementById('sub-card').value = p.card || '';
         updateTwdPreview();
       });
       presetContainer.appendChild(chip);
@@ -1549,6 +1758,7 @@
       document.getElementById('sub-cycle').value = sub.cycle;
       document.getElementById('sub-day').value = sub.billing_day;
       document.getElementById('sub-usage').value = sub.usage;
+      document.getElementById('sub-card').value = getCardTag(sub) === '未指定卡片' ? '' : getCardTag(sub);
       document.getElementById('sub-trial').checked = sub.is_trial;
       updateTwdPreview();
       subModal.classList.remove('hidden');
@@ -1576,6 +1786,8 @@
       const currency = document.getElementById('sub-currency').value;
       const rawAmount = Number(document.getElementById('sub-raw-amount').value);
       const twdAmount = Math.round(rawAmount * FX_RATES[currency]);
+      const cardName = document.getElementById('sub-card').value.trim();
+
       let finalName = document.getElementById('sub-name').value.trim();
       if (currency !== 'TWD' && !finalName.includes(currency)) {
         finalName = `${finalName} (${currency === 'USD' ? '$' : '¥'}${rawAmount} ${currency})`;
@@ -1592,13 +1804,15 @@
       };
 
       if (editId) {
-        const { error } = await supabaseClient.from('subscriptions').update(payload).eq('id', Number(editId));
+        const numericId = Number(editId);
+        const { error } = await supabaseClient.from('subscriptions').update(payload).eq('id', numericId);
         saveBtn.disabled = false;
         saveBtn.textContent = '儲存變更';
         if (error) {
           showToast(`更新失敗：${error.message}`, 'error');
           return;
         }
+        setCardTag(numericId, payload.name, cardName);
         closeModal();
         await fetchSubscriptions(true);
         showToast(`已更新「${payload.name}」`);
@@ -1619,8 +1833,11 @@
           showToast(`新增失敗：${error.message}`, 'error');
           return;
         }
-        if (data && data.length > 0 && !subscriptions.some(s => s.id === data[0].id)) {
-          subscriptions.unshift(data[0]);
+        if (data && data.length > 0) {
+          setCardTag(data[0].id, data[0].name, cardName);
+          if (!subscriptions.some(s => s.id === data[0].id)) {
+            subscriptions.unshift(data[0]);
+          }
         }
         closeModal();
         e.target.reset();
